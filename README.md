@@ -24,6 +24,17 @@ again and again in avionics / flight-software work:
 
 ## Architecture
 
+```mermaid
+flowchart LR
+  S[Barometer, radar, IMU] --> E[Estimator]
+  E --> PID[Descent and attitude PID]
+  PID --> G[Gimbal and thrust]
+  G --> PH[Physics model]
+  PH --> S
+  E --> FM[Fault monitor NOMINAL to DEGRADED to ABORT]
+  FM --> T[CRC-16 telemetry at 10 Hz]
+```
+
 ```
                  wind gusts (torque + vertical accel)
                               |
