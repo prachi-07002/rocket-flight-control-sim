@@ -126,7 +126,7 @@ so 100% says "the controller is well-margined *in this model*", not
 "landing is solved". The interesting engineering is in the fault
 cases and the trade-offs, not the headline rate.
 
-## Design decisions worth defending
+## Design decisions
 
 - **Guidance profile, not a fixed setpoint.** The vertical PID
   tracks `vz_target(h) = −min(14, max(0.8, 0.22h))` m/s: fast when
@@ -146,7 +146,7 @@ cases and the trade-offs, not the headline rate.
 - **CRC before trust.** Corrupt telemetry is discarded, never
   repaired or guessed; sequence gaps count drops.
 
-## Limitations (say these out loud)
+## Limitations
 
 - 1D vertical + attitude only: no horizontal translation, no
   landing-leg / pad interaction, no thrust lag or engine dynamics.
@@ -159,52 +159,3 @@ cases and the trade-offs, not the headline rate.
 - ABORT/SAFE here means "slow controlled descent on radar", a
   modelling choice, not a real abort system.
 
-## Explain it in an interview
-
-**60-second pitch.** "I built a rocket landing simulation in Python
-to learn how flight software pieces fit together. A guidance profile
-sets a target descent rate by altitude, a PID controller tracks it
-with thrust using a hover feedforward, and a second PID controls
-attitude through engine gimbal. The controller only sees noisy
-barometer, radar and IMU measurements blended by a simple estimator.
-Telemetry is framed with CRC and sequence numbers so dropped and
-corrupt packets are counted, and a fault monitor escalates
-NOMINAL to DEGRADED to ABORT/SAFE on sensor disagreement,
-overtemperature, low battery, or excessive attitude, with fault
-injection to test it. Over 200 seeded Monte Carlo runs it landed
-within 2.5 m/s and 10 degrees every time in the nominal model, and
-a 25-metre barometer bias was detected immediately with 98% of
-fault runs still landing in abort/safe mode. It's a simplified
-simulation — no hardware — but it taught me control, estimation,
-and fault management as one system."
-
-**Likely questions, honest answers:**
-
-1. *Why PID, and how did you tune it?* PID is simple, predictable,
-   and standard for this layer. I tuned by simulation: raise Kp
-   until response is brisk, add Kd to damp overshoot, small Ki to
-   remove steady-state error, with anti-windup because thrust
-   saturates. I have not tuned a controller on real hardware.
-2. *What happens if a sensor lies?* Redundant altitude sensors are
-   cross-checked; disagreement over 6 m degrades, over 18 m aborts
-   to radar-only slow descent. A frozen barometer is caught the
-   same way as it drifts from radar (0.46 s in the demo).
-3. *Why not a Kalman filter?* A complementary blend was enough to
-   learn the predict/correct structure. A Kalman filter would add
-   covariance-weighted fusion and is the obvious next step; I can
-   explain predict/update but have not implemented one here.
-4. *How do you know the telemetry is trustworthy?* CRC-16 over the
-   whole frame; corrupt packets are rejected and counted, sequence
-   numbers count drops. In the packet-loss scenario 73 of 187 were
-   dropped and 18 corrupt rejected, and flight was unaffected
-   because control is onboard, telemetry is monitoring.
-5. *What would break first on real hardware?* Thrust lag, sensor
-   bias/vibration, horizontal dynamics, and timing jitter — all
-   absent here. The model would need system identification against
-   test data before any gain or threshold meant anything.
-
-**Concepts to actually learn before claiming this:** PID terms and
-tuning trade-offs, anti-windup, feedforward, complementary filtering
-vs Kalman filtering, state-machine fault management, CRC error
-detection, Monte Carlo evaluation and why seeds/reproducibility
-matter. `LEARN_BEFORE_YOU_CLAIM.md` is the checklist.
